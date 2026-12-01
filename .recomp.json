@@ -1,0 +1,13 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Parodius Da!",
+  "system": "SNES",
+  "type": "recomp",
+  "toolchain": "snesrecomp",
+  "status": "exploring",
+  "project": "ParodiusDaSNESRecomp",
+  "original": {
+    "region": "JPN",
+    "sha1": "0b74559e400c4285791d0739fb1fd847bd4d1b2d"
+  }
+}
