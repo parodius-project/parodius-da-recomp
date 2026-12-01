@@ -35,6 +35,15 @@
 #include "game_rtl.h"
 
 #include "beam_frame_driver.h"
+#include "common_rtl.h"
+
+/* The sound CPU runs on the master-clock APU timeline (as in the Jikkyou
+ * Oshaberi Parodius port, where the default pacing never clocked the SPC700
+ * during boot and the game waited forever for the IPL handshake). */
+static void GameInitialize(void)
+{
+    RtlApuUseMasterClock(true, 0);
+}
 
 void GameRunOneFrame(void)
 {
@@ -57,7 +66,7 @@ void GameSessionReset(void)
 
 const RtlGameInfo kGameInfo = {
     .title = "parodiusda",
-    .initialize = NULL,
+    .initialize = &GameInitialize,
     .run_frame = &GameRunOneFrame,
     .draw_ppu_frame = &GameDrawPpuFrame,
     .save_name_prefix = "save",
