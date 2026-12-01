@@ -35,3 +35,15 @@ and a music test.
 - `PARODIUS_TEST_RAMDUMP=<dir>` (`_FROM`, `_EVERY`, `_TO`): WRAM snapshots.
 - `PARODIUS_TEST_POKE=addr:value[,addr:value]` (hex), from frame
   `PARODIUS_TEST_POKE_FROM`: hold bytes every frame.
+
+## The whole game, start to ending (Dec 1, 2026)
+
+One headless run with invincibility (`$0C1E`) and infinite lives (`$0098`)
+and the simple autopilot (hold fire, drift up and down) played the whole game
+in about 15 minutes (230,000 frames, 260 frames/s): the pirate-cat ship and
+the penguin, the constellations and the dancer, the eagle, the pachinko and
+candy stage, Mt Fuji and the cherry trees, the moai and the battleship, the
+space stage, the pink tube and the reclining Venus, the underwater stage and
+the pufferfish, the bath-house stage, the fortress, the final boss, then the
+staff roll ("...AND YOU!") and the second loop from stage 1. No crashes,
+freezes or broken graphics seen in the captures (one picture every 25 s).
