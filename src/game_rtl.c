@@ -36,6 +36,32 @@
 
 #include "beam_frame_driver.h"
 #include "common_rtl.h"
+#include "mod_runtime.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+extern int snes_frame_counter;
+
+/* Test switch: PARODIUS_TEST_RAMDUMP=<dir> (with _FROM, _EVERY, _TO frame
+ * numbers) writes WRAM snapshots, for finding where the game keeps a value. */
+static void TestRamDump(void)
+{
+    static const char *dir; static int init, from, every = 60, to = 1 << 30;
+    if (!init) {
+        init = 1; dir = getenv("PARODIUS_TEST_RAMDUMP");
+        const char *e;
+        if ((e = getenv("PARODIUS_TEST_RAMDUMP_FROM"))) from = atoi(e);
+        if ((e = getenv("PARODIUS_TEST_RAMDUMP_EVERY"))) every = atoi(e);
+        if ((e = getenv("PARODIUS_TEST_RAMDUMP_TO"))) to = atoi(e);
+        if (every < 1) every = 1;
+    }
+    int f = snes_frame_counter;
+    if (!dir || f < from || f > to || (f - from) % every) return;
+    char path[512]; FILE *fp;
+    snprintf(path, sizeof path, "%s/%06d.wram", dir, f);
+    if ((fp = fopen(path, "wb"))) { fwrite(g_ram, 1, 0x20000, fp); fclose(fp); }
+}
 
 /* The sound CPU runs on the master-clock APU timeline (as in the Jikkyou
  * Oshaberi Parodius port, where the default pacing never clocked the SPC700
@@ -45,9 +71,48 @@ static void GameInitialize(void)
     RtlApuUseMasterClock(true, 0);
 }
 
+/* Cheats (launcher, Mods page, package parodius-da.cheats). Found by
+ * comparing memory snapshots (see docs/NOTES.md): $0098 = lives left,
+ * $0C1E = 1 makes the ship invincible (the same address as the European
+ * release's Pro Action Replay code 7E0C1E01). Holding both from power-on
+ * leaves the title and menus working (checked). */
+static int s_cheat_lives, s_cheat_invincible;
+static void CheatLivesOn(void) { s_cheat_lives = 1; }
+static void CheatInvincibleOn(void) { s_cheat_invincible = 1; }
+static void CheatsReset(void) { s_cheat_lives = s_cheat_invincible = 0; }
+SNES_MOD_CONSTRUCTOR(register_parodius_da_cheats)
+{
+    snes_mod_register_reset_callback(CheatsReset);
+    snes_mod_register_activation_plugin("parodius-da.infinite_lives", CheatLivesOn);
+    snes_mod_register_activation_plugin("parodius-da.invincible", CheatInvincibleOn);
+}
+
+static void ApplyCheats(void)
+{
+    if (s_cheat_lives && g_ram[0x98] < 2) g_ram[0x98] = 2;
+    if (s_cheat_invincible) g_ram[0xC1E] = 1;
+}
+
 void GameRunOneFrame(void)
 {
+    ApplyCheats();
     snes_beam_frame_driver_run_frame();
+    TestRamDump();
+    /* Test switch: PARODIUS_TEST_POKE=addr:value[,addr:value] holds WRAM bytes
+     * every frame (hex), for trying out cheats. */
+    static int init, n, poke_from; static unsigned addr[8], val[8];
+    if (!init) {
+        init = 1;
+        const char *f = getenv("PARODIUS_TEST_POKE_FROM");
+        if (f) poke_from = atoi(f);
+        const char *e = getenv("PARODIUS_TEST_POKE");
+        while (e && *e && n < 8) {
+            if (sscanf(e, "%x:%x", &addr[n], &val[n]) == 2) n++;
+            e = strchr(e, ',');
+            if (e) e++;
+        }
+    }
+    for (int i = 0; i < n && snes_frame_counter >= poke_from; i++) g_ram[addr[i] & 0x1FFFF] = (uint8_t)val[i];
 }
 
 void GameDrawPpuFrame(void)

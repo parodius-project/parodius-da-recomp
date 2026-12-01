@@ -1,0 +1,35 @@
+format_version = 1
+id = "parodius-da.cheats"
+version = "1.0.0"
+name = "Cheats"
+author = "parodius-da-recomp"
+description = "Infinite lives and invincibility. Both are off unless you switch them on. (The game's own hidden Round Select needs no cheat: on the Options screen press Up, Right, Down, Left, X, A, B, Y.)"
+license = "PolyForm-Noncommercial-1.0.0"
+resolver = "declarative"
+save_compatibility = "shared"
+
+[[target]]
+game_id = "parodiusda-jpn"
+rom_sha256 = "14ad9d2fb8e6bb0f49bc9e53f3c472177653d1c24102169ade308a2fab8a8888"
+
+[[feature]]
+id = "infinite_lives"
+name = "Infinite lives"
+description = "You never run out of lives."
+group = "Cheats"
+default_enabled = false
+
+[[plugin]]
+feature = "infinite_lives"
+id = "parodius-da.infinite_lives"
+
+[[feature]]
+id = "invincible"
+name = "Invincibility"
+description = "Nothing can hit your ship."
+group = "Cheats"
+default_enabled = false
+
+[[plugin]]
+feature = "invincible"
+id = "parodius-da.invincible"
