@@ -134,3 +134,21 @@ target_include_directories(ParodiusDaSNESRecomp PRIVATE
 
 # Netplay is not built into this target.
 # No multitap: two seats, one controller per port.
+
+# Smoothing shaders for the launcher's shader menu (third-party, MIT; see
+# assets/shaders/_passes/README.md).
+snesrecomp_target_stage_dir(ParodiusDaSNESRecomp
+    ${CMAKE_SOURCE_DIR}/assets/shaders assets/shaders)
+# Box art for the launcher, when artwork/boxart.png exists locally (git-ignored:
+# it is Konami's artwork, so it is not part of the repository).
+if(EXISTS "${CMAKE_SOURCE_DIR}/artwork/boxart.png")
+    add_custom_command(TARGET ParodiusDaSNESRecomp POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_SOURCE_DIR}/artwork/boxart.png"
+            "$<TARGET_FILE_DIR:ParodiusDaSNESRecomp>/assets/img/boxart.png"
+        VERBATIM)
+endif()
+# Windows: a normal windowed program, no console box behind the game.
+if(WIN32)
+    set_target_properties(ParodiusDaSNESRecomp PROPERTIES WIN32_EXECUTABLE TRUE)
+endif()
