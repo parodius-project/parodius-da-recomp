@@ -36,6 +36,7 @@
 
 #include "beam_frame_driver.h"
 #include "common_rtl.h"
+#include "cpu_state.h"
 #include "mod_runtime.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -87,6 +88,50 @@ SNES_MOD_CONSTRUCTOR(register_parodius_da_cheats)
     snes_mod_register_activation_plugin("parodius-da.invincible", CheatInvincibleOn);
 }
 
+/* Slowdown. The vblank handler ($00:812C) runs the whole frame's game
+ * logic and keeps $3C set while it does; when the next vblank finds $3C
+ * still set it takes the short path ($00:814B) and that frame's logic is
+ * skipped: the game slows down. Everything runs on the console's main CPU
+ * (no coprocessor), so by default it runs at 200%: each instruction costs
+ * half the master clocks, picture and sound keep real time. "Original
+ * slowdown" on the Mods page (package parodius-da.speed, "CPU speed")
+ * puts it back to 100%. Test switches: PARODIUS_CPU_SPEED=<100..400>
+ * overrides both; PARODIUS_TEST_LATE=1 prints how many frames ended with
+ * $3C still set, every 1200 frames. */
+enum { kCpuSpeedDefault = 200 };
+static int s_original_slowdown;
+static void OriginalSlowdownOn(void) { s_original_slowdown = 1; }
+static void SpeedReset(void) { s_original_slowdown = 0; }
+SNES_MOD_CONSTRUCTOR(register_parodius_da_speed)
+{
+    snes_mod_register_reset_callback(SpeedReset);
+    snes_mod_register_activation_plugin("parodius-da.original_slowdown", OriginalSlowdownOn);
+}
+
+static void ApplyCpuSpeed(void)
+{
+    static int env = -1;
+    if (env < 0) {
+        const char *e = getenv("PARODIUS_CPU_SPEED");
+        env = (e && e[0]) ? atoi(e) : 0;
+    }
+    unsigned want = env ? (unsigned)env
+                        : (s_original_slowdown ? 100u : (unsigned)kCpuSpeedDefault);
+    if (cpu_main_overclock_percent() != want) cpu_set_main_overclock_percent(want);
+}
+
+static void TestLateFrames(void)
+{
+    static int on = -1; static unsigned late, total;
+    if (on < 0) on = getenv("PARODIUS_TEST_LATE") != NULL;
+    if (!on) return;
+    total++; if (g_ram[0x3C]) late++;
+    if (total % 1200 == 0) {
+        fprintf(stderr, "[late] f=%d late=%u of %u\n", snes_frame_counter, late, total);
+        late = total = 0;
+    }
+}
+
 static void ApplyCheats(void)
 {
     if (s_cheat_lives && g_ram[0x98] < 2) g_ram[0x98] = 2;
@@ -95,8 +140,10 @@ static void ApplyCheats(void)
 
 void GameRunOneFrame(void)
 {
+    ApplyCpuSpeed();
     ApplyCheats();
     snes_beam_frame_driver_run_frame();
+    TestLateFrames();
     TestRamDump();
     /* Test switch: PARODIUS_TEST_POKE=addr:value[,addr:value] holds WRAM bytes
      * every frame (hex), for trying out cheats. */

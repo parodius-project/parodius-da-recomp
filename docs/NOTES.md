@@ -47,3 +47,28 @@ space stage, the pink tube and the reclining Venus, the underwater stage and
 the pufferfish, the bath-house stage, the fortress, the final boss, then the
 staff roll ("...AND YOU!") and the second loop from stage 1. No crashes,
 freezes or broken graphics seen in the captures (one picture every 25 s).
+
+## Slowdown and CPU speed (Dec 3, 2026)
+
+**How the game slows down.** The vblank handler (`$00:812C`) does the whole
+frame's game logic itself. On entry it reads `$3C` and sets it to 1; at the
+end of the work (`$00:81B1`) it clears it. If the next vblank arrives while
+the work is still going, `$3C` is still 1, so it takes the short path at
+`$00:814B` (keep the screen and sound going, skip the logic) and that frame
+of game logic is lost: slowdown. Everything runs on the main CPU (no
+coprocessor in this cartridge). `PARODIUS_TEST_LATE=1` counts the frames
+that end with `$3C` still set and prints the count every 1200 frames.
+
+**CPU speed.** The same fix as in the Jikkyou Oshaberi Parodius port (see
+its notes, "Slowdown: it's the main CPU"): by default the main CPU runs at
+200% (each instruction costs half the master clocks; picture, sound and
+timing keep real time). Mods page → **CPU speed** → **Original slowdown**
+puts it back to 100%. `PARODIUS_CPU_SPEED=<100..400>` overrides both.
+
+First measurement, the invincible autopilot (hold fire, drift up and down)
+through stages 1-2, late frames per 1200 in gameplay: at 100%, a few
+windows with 1-3 late frames; at 200%, none. The early windows with 20-90
+late frames are the boot, attract demo and loading, not gameplay.
+
+`tools/dis.py ROM BANK:ADDR COUNT` is a quick linear disassembler using the
+recompiler's decoder.

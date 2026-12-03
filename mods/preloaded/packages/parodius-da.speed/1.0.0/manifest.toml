@@ -1,0 +1,24 @@
+format_version = 1
+id = "parodius-da.speed"
+version = "1.0.0"
+name = "CPU speed"
+author = "parodius-da-recomp"
+description = "This port runs the console's main processor at twice its real speed, so the game no longer slows down when the screen gets busy. Switch on Original slowdown to play at the real console's speed, slowdown and all."
+license = "PolyForm-Noncommercial-1.0.0"
+resolver = "declarative"
+save_compatibility = "shared"
+
+[[target]]
+game_id = "parodiusda-jpn"
+rom_sha256 = "14ad9d2fb8e6bb0f49bc9e53f3c472177653d1c24102169ade308a2fab8a8888"
+
+[[feature]]
+id = "original_slowdown"
+name = "Original slowdown"
+description = "Run the main processor at the real console's speed. Busy scenes slow down as they did on the Super Famicom."
+group = "CPU speed"
+default_enabled = false
+
+[[plugin]]
+feature = "original_slowdown"
+id = "parodius-da.original_slowdown"
